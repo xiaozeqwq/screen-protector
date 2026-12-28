@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- 点击退出时的震动反馈（可选） -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 倒计时阶段的前台服务保活，避免切后台后进程被回收 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Android 13+ 显示前台服务通知 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
@@ -28,5 +33,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          specialUse：倒计时 / 屏保运行期间把进程保为前台。
+          不用 dataSync（Android 15 有 6 小时/24 小时配额），specialUse 无时间配额。
+        -->
+        <service
+            android:name=".service.ScreenSaverService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="countdown_before_showing_screensaver_overlay" />
+        </service>
     </application>
 </manifest>

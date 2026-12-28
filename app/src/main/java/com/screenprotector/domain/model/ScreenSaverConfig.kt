@@ -1,11 +1,14 @@
 package com.screenprotector.domain.model
 
-/** 屏保样式。 */
+/** 屏保样式（均来自 Windows 经典屏保）。 */
 enum class SaverStyle {
-    /** 经典折线：多条折线在屏幕上弹跳并留下渐隐拖尾（Windows Mystify 风格）。 */
+    /** 变幻线（Curves and Colors）：移动节点 + 多个拾取旧位置的闭合曲线循环。 */
+    CURVES,
+
+    /** 折线拖尾（Mystify）：多条 4 顶点折线弹跳并留下渐隐拖尾。 */
     MYSTIFY,
 
-    /** 星空：星星从屏幕中心向外飞出（Windows Starfield 风格）。 */
+    /** 星空（Starfield）：星星从屏幕中心向外飞出。 */
     STARFIELD
 }
 
@@ -28,7 +31,7 @@ data class ScreenSaverConfig(
         const val MIN_DELAY_SECONDS = 1
         const val MAX_DELAY_SECONDS = 3600
 
-        val DEFAULT_STYLE = SaverStyle.MYSTIFY
+        val DEFAULT_STYLE = SaverStyle.CURVES
 
         const val DEFAULT_LINE_COUNT = 5
         const val MIN_LINE_COUNT = 1

@@ -11,13 +11,13 @@ import com.screenprotector.domain.model.SaverStyle
 import com.screenprotector.domain.model.ScreenSaverConfig
 import com.screenprotector.domain.overlay.OverlayController
 import com.screenprotector.domain.repository.ScreenSaverSettingsRepository
+import com.screenprotector.runtime.ScreenSaverStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -25,6 +25,9 @@ import kotlinx.coroutines.launch
  *
  * 不持有 Context：悬浮窗操作全部走 [OverlayController] 抽象，
  * 权限状态由 Activity 检查后通过 [onPermissionStateChanged] 告知。
+ *
+ * 倒计时跑在 viewModelScope（主线程）上，不随 Activity 进入后台而取消，
+ * 因此切到后台照常计时；同时把进度写入 [ScreenSaverStatus] 供前台服务展示通知。
  */
 class ScreenSaverViewModel(
     private val repository: ScreenSaverSettingsRepository,
@@ -42,7 +45,7 @@ class ScreenSaverViewModel(
         viewModelScope.launch {
             val config = repository.observeConfig().first()
             persistedDelaySeconds = config.delaySeconds
-            _uiState.update {
+            updateState {
                 it.copy(
                     delayInput = config.delaySeconds.toString(),
                     delayValidation = DelayValidator.validate(config.delaySeconds.toString()),
@@ -61,7 +64,7 @@ class ScreenSaverViewModel(
     fun onDelayInputChange(input: String) {
         val filtered = input.filter { it.isDigit() }.take(MAX_DELAY_DIGITS)
         val validation = DelayValidator.validate(filtered)
-        _uiState.update {
+        updateState {
             it.copy(delayInput = filtered, delayValidation = validation, error = null)
         }
         if (validation is DelayValidation.Valid) {
@@ -71,12 +74,12 @@ class ScreenSaverViewModel(
     }
 
     fun onStyleChange(value: SaverStyle) {
-        _uiState.update { it.copy(style = value) }
+        updateState { it.copy(style = value) }
         schedulePersist()
     }
 
     fun onLineCountChange(value: Int) {
-        _uiState.update {
+        updateState {
             it.copy(
                 lineCount = value.coerceIn(
                     ScreenSaverConfig.MIN_LINE_COUNT,
@@ -88,21 +91,21 @@ class ScreenSaverViewModel(
     }
 
     fun onSpeedChange(value: Float) {
-        _uiState.update {
+        updateState {
             it.copy(speed = value.coerceIn(ScreenSaverConfig.MIN_SPEED, ScreenSaverConfig.MAX_SPEED))
         }
         schedulePersist()
     }
 
     fun onHueChange(value: Float) {
-        _uiState.update {
+        updateState {
             it.copy(hue = value.coerceIn(ScreenSaverConfig.MIN_HUE, ScreenSaverConfig.MAX_HUE))
         }
         schedulePersist()
     }
 
     fun onLineWidthChange(value: Float) {
-        _uiState.update {
+        updateState {
             it.copy(
                 lineWidth = value.coerceIn(
                     ScreenSaverConfig.MIN_LINE_WIDTH,
@@ -116,7 +119,7 @@ class ScreenSaverViewModel(
     // ------------------------------------------------------------ 权限
 
     fun onPermissionStateChanged(granted: Boolean) {
-        _uiState.update { it.copy(overlayPermissionGranted = granted) }
+        updateState { it.copy(overlayPermissionGranted = granted) }
         if (!granted) cancelCountdown()
     }
 
@@ -126,7 +129,7 @@ class ScreenSaverViewModel(
         val state = _uiState.value
         val validation = DelayValidator.validate(state.delayInput)
         if (validation !is DelayValidation.Valid) {
-            _uiState.update { it.copy(delayValidation = validation) }
+            updateState { it.copy(delayValidation = validation) }
             return
         }
         if (!state.overlayPermissionGranted) return
@@ -141,18 +144,9 @@ class ScreenSaverViewModel(
         cancelCountdown()
     }
 
-    /** 应用退到后台：取消倒计时，悬浮层若已显示则一并移除。 */
-    fun onAppBackgrounded() {
-        cancelCountdown()
-        if (overlayController.isShowing) {
-            overlayController.hide()
-            _uiState.update { it.copy(isOverlayShowing = false) }
-        }
-    }
-
     /** 悬浮层被隐藏（点击退出）时由 OverlayWindowManager 回调。 */
     fun onOverlayHidden() {
-        _uiState.update { it.copy(isOverlayShowing = false) }
+        updateState { it.copy(isOverlayShowing = false) }
     }
 
     // ------------------------------------------------------------ 内部实现
@@ -162,14 +156,14 @@ class ScreenSaverViewModel(
         countdownJob = viewModelScope.launch {
             var remaining = seconds
             while (remaining > 0) {
-                _uiState.update { it.copy(countdownRemaining = remaining) }
+                updateState { it.copy(countdownRemaining = remaining) }
                 delay(COUNTDOWN_TICK_MS)
                 remaining -= 1
             }
-            _uiState.update { it.copy(countdownRemaining = null) }
+            updateState { it.copy(countdownRemaining = null) }
 
             val shown = overlayController.show(config)
-            _uiState.update {
+            updateState {
                 it.copy(
                     isOverlayShowing = shown,
                     error = if (shown) null else UiError.OVERLAY_ADD_FAILED
@@ -182,8 +176,23 @@ class ScreenSaverViewModel(
         countdownJob?.cancel()
         countdownJob = null
         if (_uiState.value.countdownRemaining != null) {
-            _uiState.update { it.copy(countdownRemaining = null) }
+            updateState { it.copy(countdownRemaining = null) }
         }
+    }
+
+    /** 统一改状态，并同步到进程级状态（前台服务据此更新通知）。 */
+    private fun updateState(transform: (ScreenSaverUiState) -> ScreenSaverUiState) {
+        val next = transform(_uiState.value)
+        _uiState.value = next
+        syncStatus()
+    }
+
+    private fun syncStatus() {
+        val state = _uiState.value
+        ScreenSaverStatus.update(
+            countdownRemaining = state.countdownRemaining,
+            overlayShowing = state.isOverlayShowing
+        )
     }
 
     private fun schedulePersist() {
@@ -217,6 +226,8 @@ class ScreenSaverViewModel(
         countdownJob?.cancel()
         persistJob?.cancel()
         overlayController.hide()
+        _uiState.value = _uiState.value.copy(countdownRemaining = null, isOverlayShowing = false)
+        syncStatus()
         super.onCleared()
     }
 

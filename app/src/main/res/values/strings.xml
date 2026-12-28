@@ -16,11 +16,13 @@
     <string name="delay_error_range">范围 %1$d – %2$d 秒</string>
 
     <string name="style_label">样式</string>
-    <string name="style_mystify">经典折线</string>
+    <string name="style_curves">变幻线</string>
+    <string name="style_mystify">Mystify</string>
     <string name="style_starfield">星空</string>
 
     <string name="section_curves">动画参数</string>
     <string name="line_count_label">线条数量</string>
+    <string name="wire_count_label">折线数量</string>
     <string name="star_count_label">星星数量</string>
     <string name="speed_label">速度</string>
     <string name="hue_label">色相</string>
@@ -40,4 +42,10 @@
     <string name="value_multiplier">×%1$.1f</string>
     <string name="value_degree">%1$d°</string>
     <string name="value_dp">%1$.0f dp</string>
+
+    <string name="notification_channel_name">屏保状态</string>
+    <string name="notification_channel_desc">倒计时与屏保运行状态</string>
+    <string name="notification_countdown">%1$d 秒后启动屏保</string>
+    <string name="notification_overlay_running">屏保运行中 · 点击屏幕任意位置退出</string>
+    <string name="notification_idle">屏保已停止</string>
 </resources>

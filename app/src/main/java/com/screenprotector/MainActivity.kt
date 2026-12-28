@@ -1,27 +1,39 @@
 package com.screenprotector
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.screenprotector.data.prefs.SharedPrefsSettingsRepository
 import com.screenprotector.overlay.OverlayWindowManager
+import com.screenprotector.service.ScreenSaverService
 import com.screenprotector.ui.ScreenSaverScreen
 import com.screenprotector.ui.ScreenSaverViewModel
 import com.screenprotector.ui.theme.ScreenProtectorTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * 唯一 Activity：参数设置页 + 生命周期协调。
  *
  * 悬浮窗的显示 / 隐藏都在 [ScreenSaverViewModel] 里通过 [OverlayWindowManager] 驱动，
- * 这里只负责：权限检查与跳转、前后台切换、旋转重挂载、销毁清理。
+ * 这里只负责：权限检查与跳转、前台服务拉起/停止、旋转重挂载、销毁清理。
+ *
+ * 注意：切到后台时**不**取消倒计时——计时在 ViewModel 里，
+ * 由 [ScreenSaverService] 把进程保为前台，到点照常弹出屏保。
  */
 class MainActivity : ComponentActivity() {
 
@@ -35,6 +47,10 @@ class MainActivity : ComponentActivity() {
         viewModel.onPermissionStateChanged(Settings.canDrawOverlays(this))
     }
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* 拒绝不影响计时，只是看不到通知栏进度 */ }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -46,6 +62,9 @@ class MainActivity : ComponentActivity() {
         )[ScreenSaverViewModel::class.java]
         overlayManager.onHidden = { viewModel.onOverlayHidden() }
 
+        observeRunState()
+        askNotificationPermission()
+
         setContent {
             ScreenProtectorTheme {
                 ScreenSaverScreen(
@@ -56,24 +75,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * 倒计时 / 屏保运行期间拉起前台服务保活；两者都结束时停掉服务。
+     * 用 lifecycleScope（非 repeatOnLifecycle）：Activity 退到后台时也要继续观察。
+     */
+    private fun observeRunState() {
+        lifecycleScope.launch {
+            viewModel.uiState
+                .map { it.countdownRemaining != null || it.isOverlayShowing }
+                .distinctUntilChanged()
+                .collect { active ->
+                    if (active) {
+                        ScreenSaverService.start(applicationContext)
+                    } else {
+                        ScreenSaverService.stop(applicationContext)
+                    }
+                }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         // 启动时 + 每次回到前台都重新检查权限（用户可能在系统设置里改过）
         viewModel.onPermissionStateChanged(Settings.canDrawOverlays(this))
-    }
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        // 用户主动离开（Home / 最近任务）：取消倒计时，悬浮层若已显示一并移除
-        viewModel.onAppBackgrounded()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        // 悬浮层自己把 Activity 盖住时也会走到这里，此时不能移除悬浮层
-        if (!overlayManager.isShowing) {
-            viewModel.onCancelCountdown()
-        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -85,6 +109,17 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         overlayManager.hide()
         super.onDestroy()
+    }
+
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private fun requestOverlayPermission() {

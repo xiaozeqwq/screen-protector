@@ -255,6 +255,7 @@ private fun StyleChip(
 }
 
 private fun SaverStyle.labelRes(): Int = when (this) {
+    SaverStyle.CURVES -> R.string.style_curves
     SaverStyle.MYSTIFY -> R.string.style_mystify
     SaverStyle.STARFIELD -> R.string.style_starfield
 }
@@ -268,7 +269,8 @@ private fun CurveSettingsCard(
     onLineWidthChange: (Float) -> Unit
 ) {
     val countLabel = when (state.style) {
-        SaverStyle.MYSTIFY -> stringResource(R.string.line_count_label)
+        SaverStyle.CURVES -> stringResource(R.string.line_count_label)
+        SaverStyle.MYSTIFY -> stringResource(R.string.wire_count_label)
         SaverStyle.STARFIELD -> stringResource(R.string.star_count_label)
     }
     Surface(
