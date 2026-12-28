@@ -1,0 +1,26 @@
+<!--
+  屏幕保护图标前景：一块屏幕 + 屏幕里的波形曲线。
+  108x108 画布，所有图形都落在自适应图标的 66dp 安全区（21..87）内。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 屏幕外框 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF7C4DFF"
+        android:strokeWidth="4"
+        android:strokeLineJoin="round"
+        android:pathData="M39,25 H69 A8,8 0 0 1 77,33 V75 A8,8 0 0 1 69,83 H39 A8,8 0 0 1 31,75 V33 A8,8 0 0 1 39,25 Z" />
+
+    <!-- 屏幕内的波形曲线 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF4DD0E1"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M37,56 C43,44 49,44 54,56 S65,68 71,56" />
+</vector>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">屏幕保护</string>
+
+    <string name="title">全屏屏保</string>
+    <string name="subtitle">设定延时后自动全屏覆盖，点击屏幕任意位置立即退出</string>
+
+    <string name="permission_title">需要悬浮窗权限</string>
+    <string name="permission_desc">用于在其他应用之上显示全屏屏保覆盖层</string>
+    <string name="permission_grant">去授权</string>
+    <string name="permission_granted">悬浮窗权限已授予</string>
+
+    <string name="delay_label">延时（秒）</string>
+    <string name="delay_error_empty">请输入延时秒数</string>
+    <string name="delay_error_number">请输入有效数字</string>
+    <string name="delay_error_range">范围 %1$d – %2$d 秒</string>
+
+    <string name="section_curves">曲线参数</string>
+    <string name="line_count_label">线条数量</string>
+    <string name="speed_label">速度</string>
+    <string name="hue_label">色相</string>
+    <string name="line_width_label">线宽</string>
+
+    <string name="start">启动屏保</string>
+    <string name="cancel_countdown">取消倒计时</string>
+
+    <string name="status_idle">就绪：设置好参数后点击启动</string>
+    <string name="status_countdown">%1$d 秒后启动屏保…</string>
+    <string name="status_running">屏保运行中，点击屏幕任意位置退出</string>
+    <string name="status_no_permission">未授予悬浮窗权限，无法启动</string>
+    <string name="status_invalid_delay">延时值不合法，无法启动</string>
+    <string name="error_overlay_failed">悬浮窗添加失败，请检查悬浮窗权限</string>
+
+    <string name="value_seconds">%1$d 秒</string>
+    <string name="value_multiplier">×%1$.1f</string>
+    <string name="value_degree">%1$d°</string>
+    <string name="value_dp">%1$.0f dp</string>
+</resources>
