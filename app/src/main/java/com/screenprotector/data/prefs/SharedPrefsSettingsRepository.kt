@@ -2,6 +2,7 @@ package com.screenprotector.data.prefs
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.screenprotector.domain.model.SaverStyle
 import com.screenprotector.domain.model.ScreenSaverConfig
 import com.screenprotector.domain.repository.ScreenSaverSettingsRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -34,6 +35,7 @@ class SharedPrefsSettingsRepository(
         withContext(ioDispatcher) {
             prefs.edit()
                 .putInt(KEY_DELAY, sanitized.delaySeconds)
+                .putString(KEY_STYLE, sanitized.style.name)
                 .putInt(KEY_LINE_COUNT, sanitized.lineCount)
                 .putFloat(KEY_SPEED, sanitized.speed)
                 .putFloat(KEY_HUE, sanitized.hue)
@@ -46,6 +48,7 @@ class SharedPrefsSettingsRepository(
     private fun read(): ScreenSaverConfig = ScreenSaverConfig.sanitize(
         ScreenSaverConfig(
             delaySeconds = prefs.getInt(KEY_DELAY, ScreenSaverConfig.DEFAULT_DELAY_SECONDS),
+            style = readStyle(),
             lineCount = prefs.getInt(KEY_LINE_COUNT, ScreenSaverConfig.DEFAULT_LINE_COUNT),
             speed = prefs.getFloat(KEY_SPEED, ScreenSaverConfig.DEFAULT_SPEED),
             hue = prefs.getFloat(KEY_HUE, ScreenSaverConfig.DEFAULT_HUE),
@@ -53,9 +56,15 @@ class SharedPrefsSettingsRepository(
         )
     )
 
+    private fun readStyle(): SaverStyle {
+        val name = prefs.getString(KEY_STYLE, null) ?: return ScreenSaverConfig.DEFAULT_STYLE
+        return SaverStyle.entries.firstOrNull { it.name == name } ?: ScreenSaverConfig.DEFAULT_STYLE
+    }
+
     private companion object {
         const val PREFS_NAME = "screen_saver_settings"
         const val KEY_DELAY = "delay_seconds"
+        const val KEY_STYLE = "style"
         const val KEY_LINE_COUNT = "line_count"
         const val KEY_SPEED = "speed"
         const val KEY_HUE = "hue"

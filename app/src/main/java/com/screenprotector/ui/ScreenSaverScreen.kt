@@ -1,5 +1,6 @@
 package com.screenprotector.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.screenprotector.R
 import com.screenprotector.domain.model.DelayValidation
+import com.screenprotector.domain.model.SaverStyle
 import com.screenprotector.domain.model.ScreenSaverConfig
 import kotlin.math.roundToInt
 
@@ -41,6 +43,7 @@ fun ScreenSaverScreen(
     ScreenSaverContent(
         state = state,
         onDelayInputChange = viewModel::onDelayInputChange,
+        onStyleChange = viewModel::onStyleChange,
         onLineCountChange = viewModel::onLineCountChange,
         onSpeedChange = viewModel::onSpeedChange,
         onHueChange = viewModel::onHueChange,
@@ -55,6 +58,7 @@ fun ScreenSaverScreen(
 private fun ScreenSaverContent(
     state: ScreenSaverUiState,
     onDelayInputChange: (String) -> Unit,
+    onStyleChange: (SaverStyle) -> Unit,
     onLineCountChange: (Int) -> Unit,
     onSpeedChange: (Float) -> Unit,
     onHueChange: (Float) -> Unit,
@@ -90,6 +94,8 @@ private fun ScreenSaverContent(
             }
 
             DelayField(state = state, onDelayInputChange = onDelayInputChange)
+
+            StyleCard(style = state.style, onStyleChange = onStyleChange)
 
             CurveSettingsCard(
                 state = state,
@@ -187,6 +193,73 @@ private fun DelayField(
 }
 
 @Composable
+private fun StyleCard(
+    style: SaverStyle,
+    onStyleChange: (SaverStyle) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.style_label),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SaverStyle.entries.forEach { item ->
+                    StyleChip(
+                        label = stringResource(item.labelRes()),
+                        selected = item == style,
+                        onClick = { onStyleChange(item) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StyleChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val background = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+    val foreground = if (selected) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = background,
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = foreground
+        )
+    }
+}
+
+private fun SaverStyle.labelRes(): Int = when (this) {
+    SaverStyle.MYSTIFY -> R.string.style_mystify
+    SaverStyle.STARFIELD -> R.string.style_starfield
+}
+
+@Composable
 private fun CurveSettingsCard(
     state: ScreenSaverUiState,
     onLineCountChange: (Int) -> Unit,
@@ -194,6 +267,10 @@ private fun CurveSettingsCard(
     onHueChange: (Float) -> Unit,
     onLineWidthChange: (Float) -> Unit
 ) {
+    val countLabel = when (state.style) {
+        SaverStyle.MYSTIFY -> stringResource(R.string.line_count_label)
+        SaverStyle.STARFIELD -> stringResource(R.string.star_count_label)
+    }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -210,7 +287,7 @@ private fun CurveSettingsCard(
             )
 
             SettingSlider(
-                label = stringResource(R.string.line_count_label),
+                label = countLabel,
                 valueText = state.lineCount.toString(),
                 value = state.lineCount.toFloat(),
                 valueRange = ScreenSaverConfig.MIN_LINE_COUNT.toFloat()..ScreenSaverConfig.MAX_LINE_COUNT.toFloat(),

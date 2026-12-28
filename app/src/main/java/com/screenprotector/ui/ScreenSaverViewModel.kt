@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.screenprotector.domain.model.DelayValidation
 import com.screenprotector.domain.model.DelayValidator
+import com.screenprotector.domain.model.SaverStyle
 import com.screenprotector.domain.model.ScreenSaverConfig
 import com.screenprotector.domain.overlay.OverlayController
 import com.screenprotector.domain.repository.ScreenSaverSettingsRepository
@@ -45,6 +46,7 @@ class ScreenSaverViewModel(
                 it.copy(
                     delayInput = config.delaySeconds.toString(),
                     delayValidation = DelayValidator.validate(config.delaySeconds.toString()),
+                    style = config.style,
                     lineCount = config.lineCount,
                     speed = config.speed,
                     hue = config.hue,
@@ -66,6 +68,11 @@ class ScreenSaverViewModel(
             persistedDelaySeconds = validation.seconds
             schedulePersist()
         }
+    }
+
+    fun onStyleChange(value: SaverStyle) {
+        _uiState.update { it.copy(style = value) }
+        schedulePersist()
     }
 
     fun onLineCountChange(value: Int) {
@@ -197,6 +204,7 @@ class ScreenSaverViewModel(
         return ScreenSaverConfig.sanitize(
             ScreenSaverConfig(
                 delaySeconds = delaySeconds,
+                style = state.style,
                 lineCount = state.lineCount,
                 speed = state.speed,
                 hue = state.hue,

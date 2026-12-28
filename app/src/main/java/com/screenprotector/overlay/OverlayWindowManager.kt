@@ -13,7 +13,7 @@ import com.screenprotector.domain.model.ScreenSaverConfig
 import com.screenprotector.domain.overlay.OverlayController
 
 /**
- * 悬浮窗管理类：持有 WindowManager 与 [CurveSaverView] 实例，负责挂载 / 卸载 / 重挂载。
+ * 悬浮窗管理类：持有 WindowManager 与 [ScreenSaverView] 实例，负责挂载 / 卸载 / 重挂载。
  *
  * 窗口参数：全屏尺寸 + 覆盖型窗口类型 + 半透明像素格式 + 可获焦 + 可触摸 + 允许超出屏幕边界。
  */
@@ -23,7 +23,7 @@ class OverlayWindowManager(context: Context) : OverlayController {
     private val windowManager: WindowManager =
         appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
-    private var view: CurveSaverView? = null
+    private var view: ScreenSaverView? = null
     private var currentConfig: ScreenSaverConfig? = null
 
     /** 悬浮层被隐藏（点击退出 / 外部移除）时回调，由表现层接到状态更新上。 */
@@ -41,7 +41,7 @@ class OverlayWindowManager(context: Context) : OverlayController {
             return true
         }
 
-        val created = CurveSaverView(appContext)
+        val created = ScreenSaverView(appContext)
         created.applyConfig(config)
         created.onDismiss = { hide() }
 
@@ -126,7 +126,7 @@ class OverlayWindowManager(context: Context) : OverlayController {
     }
 
     /** 请求隐藏系统栏（悬浮窗层级高于 SystemUI，即使隐藏失败也会被窗口本身盖住）。 */
-    private fun applySystemBarFlags(target: CurveSaverView) {
+    private fun applySystemBarFlags(target: ScreenSaverView) {
         target.post {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 target.windowInsetsController?.let { controller ->

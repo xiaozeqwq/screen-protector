@@ -15,8 +15,13 @@
     <string name="delay_error_number">请输入有效数字</string>
     <string name="delay_error_range">范围 %1$d – %2$d 秒</string>
 
-    <string name="section_curves">曲线参数</string>
+    <string name="style_label">样式</string>
+    <string name="style_mystify">经典折线</string>
+    <string name="style_starfield">星空</string>
+
+    <string name="section_curves">动画参数</string>
     <string name="line_count_label">线条数量</string>
+    <string name="star_count_label">星星数量</string>
     <string name="speed_label">速度</string>
     <string name="hue_label">色相</string>
     <string name="line_width_label">线宽</string>
